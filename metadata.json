@@ -1,0 +1,8 @@
+{
+  "name": "Grama-Vasathi",
+  "description": "An interactive map-based platform for rural homestays and cultural discovery, featuring a real-time AI guide.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": []
+}

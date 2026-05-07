@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitives
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isAdmin() { return isSignedIn() && (request.auth.token.email == 'vinnu2004kumar5@gmail.com' || exists(/databases/$(database)/documents/admins/$(request.auth.uid))); }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // Validation Helpers
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'isHost', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.name is string && data.name.size() <= 100 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.isHost is bool;
+    }
+
+    function isValidHomestay(data) {
+      return data.keys().hasAll(['id', 'name', 'village', 'pricePerNight', 'hostId', 'location', 'imageUrls', 'createdAt']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() <= 200 &&
+             data.village is string && data.village.size() <= 100 &&
+             data.pricePerNight is int && data.pricePerNight >= 0 &&
+             data.hostId == request.auth.uid &&
+             data.location.lat is number && data.location.lng is number &&
+             data.imageUrls is list && data.imageUrls.size() > 0;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['id', 'userId', 'homestayId', 'checkInDate', 'checkOutDate', 'status', 'createdAt', 'guestCount', 'totalAmount']) &&
+             data.id is string &&
+             data.userId == request.auth.uid &&
+             data.homestayId is string &&
+             data.status in ['pending', 'confirmed', 'cancelled'] &&
+             data.guestCount is int && data.guestCount > 0 &&
+             data.totalAmount is int;
+    }
+
+    // Collection Rules
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if isAdmin(); 
+      allow create: if isOwner(uid) && isValidUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isOwner(uid) && (
+        // Allow updating specific fields without requiring full valid user object on partial update
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'profileImageUrl', 'isHost']) &&
+        (incoming().name == existing().name || incoming().name is string) &&
+        (incoming().isHost == existing().isHost || incoming().isHost is bool)
+      );
+    }
+
+    match /homestays/{id} {
+      allow read: if isSignedIn();
+      allow create: if (isSignedIn() && isValidId(id) && isValidHomestay(incoming()) && incoming().createdAt == request.time) || isAdmin();
+      allow update: if (isSignedIn() && (isOwner(existing().hostId) || isAdmin())) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'village', 'district', 'pricePerNight', 'description', 'imageUrls', 'isAvailable', 'amenities', 'location', 'rating', 'reviewCount']);
+      allow delete: if isSignedIn() && (isOwner(existing().hostId) || isAdmin());
+    }
+
+    match /activities/{id} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /bookings/{id} {
+      allow get: if isOwner(existing().userId) || isOwner(get(/databases/$(database)/documents/homestays/$(existing().homestayId)).data.hostId) || isAdmin();
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(id) && isValidBooking(incoming()) && incoming().createdAt == request.time;
+      allow update: if (isOwner(existing().userId) || isOwner(get(/databases/$(database)/documents/homestays/$(existing().homestayId)).data.hostId) || isAdmin()) && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
+                    incoming().status in ['confirmed', 'cancelled'];
+    }
+
+    match /checklists/{uid} {
+      allow read, write: if isOwner(uid) || isAdmin();
+    }
+
+    match /culturalGuide/{id} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow read: if isSignedIn();
+      allow write: if false; // Only manageable via console
+    }
+
+    match /reports/{id} {
+      allow create: if isSignedIn() && incoming().reportedAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /homestays/{homestayId}/reviews/{reviewId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin() || isOwner(existing().userId);
+    }
+
+    match /wishlists/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+  }
+}

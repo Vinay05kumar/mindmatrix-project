@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "App user profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "isHost": { "type": "boolean" },
+        "profileImageUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "isHost"]
+    },
+    "Homestay": {
+      "title": "Homestay",
+      "description": "Rural homestay listing",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "village": { "type": "string" },
+        "district": { "type": "string" },
+        "state": { "type": "string" },
+        "pricePerNight": { "type": "integer" },
+        "description": { "type": "string" },
+        "imageUrls": { "type": "array", "items": { "type": "string" } },
+        "hostId": { "type": "string" },
+        "isAvailable": { "type": "boolean" },
+        "amenities": { "type": "array", "items": { "type": "string" } },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "pricePerNight", "hostId", "location"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Experience at a homestay",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "durationHours": { "type": "number" },
+        "difficulty": { "type": "string" },
+        "pricePerPerson": { "type": "integer" },
+        "imageUrl": { "type": "string" },
+        "category": { "type": "string" },
+        "homestayId": { "type": "string" },
+        "isAvailable": { "type": "boolean" }
+      },
+      "required": ["id", "name", "homestayId"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Homestay and activity booking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "homestayId": { "type": "string" },
+        "activityId": { "type": "string" },
+        "checkInDate": { "type": "string", "format": "date-time" },
+        "checkOutDate": { "type": "string", "format": "date-time" },
+        "guestCount": { "type": "integer" },
+        "totalAmount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled"] },
+        "bookingReference": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "paymentStatus": { "type": "string" }
+      },
+      "required": ["id", "userId", "homestayId", "checkInDate", "checkOutDate", "status"]
+    },
+    "Checklist": {
+      "title": "Checklist",
+      "description": "Host readiness checklist",
+      "type": "object",
+      "properties": {
+        "hostUserId": { "type": "string" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "score": { "type": "integer" },
+        "itemStates": { "type": "object", "additionalProperties": { "type": "boolean" } }
+      },
+      "required": ["hostUserId", "itemStates"]
+    },
+    "CulturalEntry": {
+      "title": "CulturalEntry",
+      "description": "Information about local traditions, food, etc.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "region": { "type": "string" }
+      },
+      "required": ["id", "category", "title", "content"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Review for a homestay",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "homestayId": { "type": "string" },
+        "userName": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "homestayId", "rating", "comment", "createdAt"]
+    },
+    "Wishlist": {
+      "title": "Wishlist",
+      "description": "User's saved homestays",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "homestayIds": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "homestayIds"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "User", "description": "User profiles" },
+    "/homestays/{id}": { "schema": "Homestay", "description": "Homestay listings" },
+    "/homestays/{id}/reviews/{reviewId}": { "schema": "Review", "description": "Homestay reviews" },
+    "/activities/{id}": { "schema": "Activity", "description": "Experiences" },
+    "/bookings/{id}": { "schema": "Booking", "description": "Reservations" },
+    "/wishlists/{userId}": { "schema": "Wishlist", "description": "Saved homestays" },
+    "/checklists/{uid}": { "schema": "Checklist", "description": "Host readiness data" },
+    "/culturalGuide/{id}": { "schema": "CulturalEntry", "description": "Cultural guide content" }
+  }
+}
